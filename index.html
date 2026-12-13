@@ -32,6 +32,12 @@ nav button:before{display:block;content:'';margin:0 auto 10px;width:25px;height:
 @media(max-width:850px){#deck{grid-template-columns:155px 1fr}aside{grid-column:1/-1}#radio{height:140px}nav{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:600px){body{padding:8px}.grid,#strip,#stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.grid button{padding:12px}#deck,#options{grid-template-columns:1fr}.hero{padding:15px}#config{display:grid}.logo{font-size:20px}}
 [hidden]{display:none!important}
+#rotateTip{width:min(90vw,390px);max-height:90vh;overflow:auto;text-align:center;padding:26px 22px;background:#0d1929;color:#edf5ff;border:1px solid #506079;border-radius:18px}
+#rotateTip::backdrop{background:#030912dd}
+#rotateTip svg{position:static;width:78px;height:78px;color:#e8bc73}
+#rotateTip h2{margin:8px 0;font-size:23px}
+#rotateTip p{color:#c6d5e7;font-size:16px;margin:12px 0 22px}
+#rotateTip button{width:100%;margin-top:7px}
 </style>
 <style>
 body.play{overflow:hidden;padding:0;max-width:none}body.play>header,body.play footer{display:none}
@@ -83,6 +89,13 @@ body.play{overflow:hidden;padding:0;max-width:none}body.play>header,body.play fo
 </style>
 
 <header><div><div class="logo">MAY<em>DAY</em></div><small>SIMULADOR DE EMERGENCIAS AÉREAS</small></div><div><b class="gold">✈ SKYLUXE</b><br><small id="rank"></small></div><button id="audio">♫ Audio ON</button></header>
+<dialog id="rotateTip" aria-labelledby="turnTitle" aria-describedby="turnText">
+<svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-45 40 40)"><rect x="26" y="13" width="28" height="54" rx="5"/><path d="M37 60h6"/></g><path d="M42 6Q69 6 73 34m-9-7 9 7 4-11M38 74Q11 74 7 46m9 7-9-7-4 11"/></svg>
+<h2 id="turnTitle">Gira el móvil para jugar</h2>
+<p id="turnText">Para ver mejor la cabina, activa la rotación automática o desactiva el bloqueo de orientación. Al poner el móvil en horizontal, la partida empezará automáticamente.</p>
+<button type="button" class="primary" id="stayVertical">Jugar en vertical</button>
+<button type="button" onclick="$('rotateTip').close()">Cancelar</button>
+</dialog>
 <main id="menu">
 <article class="hero"><small class="gold">SKYLUXE AIRWAYS / CENTRO DE SIMULACIÓN</small><h1>MAY<em>DAY</em></h1><h2>Tu vuelo. Tus decisiones.</h2><p>Comandante Gustavo, la seguridad de tus pasajeros está en tus manos. Interpreta los instrumentos, escucha a tu tripulación y toma decisiones bajo presión.</p><b class="green">● SISTEMAS DISPONIBLES</b>　<small>VERSIÓN 2.0 · CABINA 3D</small></article>
 <h3>01 · Selecciona tu aeronave</h3><div class="grid" id="planes"></div>
@@ -143,7 +156,27 @@ function say(who,text,voice=false){
  if(voice&&audio&&window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='es-ES';speechSynthesis.speak(u)}
 }
 function show(id){document.body.classList.toggle('play',id==='game');for(let x of ['menu','game','report'])$(x).hidden=x!==id;$('toast').hidden=true;window.scrollTo(0,0)}
+const portraitPhone=window.matchMedia('(orientation: portrait) and (max-width: 600px), (orientation: portrait) and (max-width: 900px) and (pointer: coarse)');
+const rotateTip=$('rotateTip');
 function start(){
+ if(portraitPhone.matches && typeof rotateTip.showModal==='function'){
+  if(!rotateTip.open)rotateTip.showModal();
+  return;
+ }
+ beginFlight();
+}
+function continueFlight(){
+ if(!rotateTip.open)return;
+ rotateTip.close();
+ beginFlight();
+}
+function onRotation(){
+ if(!portraitPhone.matches)continueFlight();
+}
+if(portraitPhone.addEventListener)portraitPhone.addEventListener('change',onRotation);
+else portraitPhone.addListener(onRotation);
+$('stayVertical').onclick=continueFlight;
+function beginFlight(){
  let p=planes[selected],e=$('scenario').selectedIndex-1;if(e<0)e=Math.floor(Math.random()*events.length);
  s={p,e,step:0,health:100,fuel:32,used:new Set(),notes:[],storm:Math.floor(Math.random()*3),paused:false,active:true,limit:+$('difficulty').value,target:-1,elapsed:0,weather:false};
  s.airports=selected<3?[['LELL','Sabadell',6],['LEGE','Girona',9],['LERS','Reus',13]]:[['LFBO','Toulouse',6],['LFBD','Burdeos',9],['LFMT','Montpellier',13]];
